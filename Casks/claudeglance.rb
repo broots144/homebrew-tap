@@ -1,6 +1,6 @@
 cask "claudeglance" do
-  version "1.10.0"
-  sha256 "abe211404eb7004602aff49f1cc42a24bdf96fc59e2e6213d3ce8e5fe8565dfe"
+  version "1.11.0"
+  sha256 "c44768c7449f69b2e7cfaddd0dc1ba0c98e98ca92ef983d94ec5b3c9b175f7a7"
 
   url "https://github.com/workshop144/claudeglance/releases/download/v#{version}/ClaudeGlance.dmg"
   name "ClaudeGlance"
