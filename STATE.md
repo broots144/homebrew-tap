@@ -2,6 +2,9 @@
 
 Last updated: 2026-11-14 by Claude: the tap accepts a second generated file, the audiobook-fetch formula (D-006). New deploy key "audiobook-fetch release (write)"; push audit, template check, URL check and tests extended. No formula is committed yet: the first one arrives as a bot bump from the audiobook-fetch release workflow.
 
+History note 2026-12-21: the operator had main's commit messages cleaned (same files, new commit IDs), so
+`audit-push.sh` failed once on that force-push and once on the direct docs commit after it. Both were expected.
+
 ## Phases
 
 - [x] P0: tap bootstrap with `claude-usage-systray` cask (d73fcd8, 2026-06-09)
