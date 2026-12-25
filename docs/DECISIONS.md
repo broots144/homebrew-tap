@@ -39,3 +39,17 @@ The same controls as the cask apply (D-004, D-005):
 - The `tests` workflow runs it on every push, so the alert job covers the formula too.
 
 The accepted risks are unchanged in kind and now apply to two keys: either can push any file to `main` (L2), and a push can rewrite the checks themselves (L4). Rotate the new key by 2027-11-14.
+
+## D-007 (2026-12-25): a second cask, mailbell, added by pull request and not by a deploy key
+
+`Casks/mailbell.rb` installs the Workshop 144 build of Mailbell, an MIT-licensed menu bar notifier for Gmail whose source is samzong/mailbell. The official releases are ad-hoc signed, and the official cask removes the quarantine flag after install. This build is the same source at an upstream release tag, signed with a Developer ID and notarized, with its own bundle identifier (`dev.workshop144.mailbell`) and its own OAuth client, published as releases of workshop144/mailbell-dist.
+
+It is not generated in CI. The signing key stays on the maintainer's Mac, so `release.sh` in workshop144/mailbell-dist builds, signs, notarizes and publishes there, and writes the cask from its own template. No deploy key is added to this repo: the cask reaches `main` as a pull request merged on GitHub, which `scripts/audit-push.sh` already accepts. `mailbell` is deliberately not in `bump_file`, so a deploy-key push titled `Update mailbell to X` fails the audit.
+
+The same template rule as D-005 applies:
+
+- `tests/fixtures/mailbell.rb.tmpl` is a byte-for-byte copy of `cask/mailbell.rb.tmpl` in workshop144/mailbell-dist. Change both together, here first.
+- `scripts/check-cask-template.sh` now checks every file in `Casks/`. Each cask must be named after its token, use the one URL allowed for that token, and equal one of that token's own templates with the version and sha256 filled in. A token the script does not list fails. The hook and shell-out rule is unchanged, so the quarantine workaround (`postflight` with `xattr`) cannot be added.
+- The cask says `conflicts_with cask: "samzong/tap/mailbell"` because both install `Mailbell.app`, and has no `auto_updates` because the build has no updater of its own. Prereleases get no cask: the version rule has no suffix.
+
+No cask is committed with this decision. The first one arrives with the first release of workshop144/mailbell-dist; until then `check-urls.sh` has no mailbell URL to ask for.
