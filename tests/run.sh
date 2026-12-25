@@ -302,6 +302,65 @@ ct_auto_updates_pairing() {
   check "notarized fixture says true" grep -qx '  auto_updates true' "$FIXTURES/claudeglance.notarized.rb.tmpl"
 }
 
+# mailbell: the cask that release.sh in workshop144/mailbell-dist writes (D-007).
+render_mailbell() { # render_mailbell <version> [sha]
+  sed -e "s/@VERSION@/$1/" -e "s/@SHA256@/${2:-$SHA64}/" "$FIXTURES/mailbell.rb.tmpl"
+}
+mb_ok() { render_mailbell 0.1.0 > c.rb; ctpl; check "exit 0" [ $RC -eq 0 ]; check "names template" has "matches mailbell.rb.tmpl"; }
+mb_parses() { render_mailbell 0.1.0 > c.rb; run ruby -c c.rb; check "Syntax OK" has "Syntax OK"; }
+mb_upstream_url_fails() {
+  # The official release is ad-hoc signed; this cask may only install the notarized build.
+  render_mailbell 0.1.0 | sed 's|workshop144/mailbell-dist/releases|samzong/mailbell/releases|' > c.rb; ctpl
+  check "exit 1" [ $RC -eq 1 ]; check "reason" has "not exactly the workshop144 release URL"
+}
+mb_quarantine_strip_fails() {
+  # The usual workaround for an unsigned app: delete the quarantine flag after install.
+  { render_mailbell 0.1.0 | sed '$d'
+    printf '  postflight do\n    system_command "/usr/bin/xattr", args: ["-drs", "com.apple.quarantine", "#{appdir}/Mailbell.app"]\n  end\nend\n'; } > c.rb; ctpl
+  check "exit 1" [ $RC -eq 1 ]; check "reason" has "code-running stanza"
+}
+mb_changed_or_extra_lines_fail() {
+  render_mailbell 0.1.0 | sed 's|app "Mailbell.app"|app "Other.app"|' > c.rb; ctpl; check "app changed" [ $RC -eq 1 ]
+  render_mailbell 0.1.0 | sed '/^  conflicts_with /d' > c.rb; ctpl; check "conflict dropped" [ $RC -eq 1 ]
+  { render_mailbell 0.1.0 | sed '$d'; printf '  auto_updates true\nend\n'; } > c.rb; ctpl; check "auto_updates added" [ $RC -eq 1 ]
+  render_mailbell '0.1.0-rc.1' > c.rb; ctpl; check "prerelease version" [ $RC -eq 1 ]
+}
+ct_templates_belong_to_one_token() {
+  # A cask cannot pass by matching another cask's template or URL.
+  render_mailbell 0.1.0 | sed '1s/mailbell/claudeglance/' > c.rb; ctpl; check "mailbell body, claudeglance token" [ $RC -eq 1 ]
+  render notarized 1.2.3 | sed '1s/claudeglance/mailbell/' > c.rb; ctpl; check "claudeglance body, mailbell token" [ $RC -eq 1 ]
+}
+ct_unknown_token_fails() {
+  render_mailbell 0.1.0 | sed '1s/mailbell/other/' > c.rb; ctpl
+  check "exit 1" [ $RC -eq 1 ]; check "reason" has "not a cask this tap expects"
+}
+ctall() { run "$SCRIPTS/check-cask-template.sh" "" "$FIXTURES"; }
+ct_checks_every_cask() {
+  mkdir Casks; render notarized 1.2.3 > Casks/claudeglance.rb; render_mailbell 0.1.0 > Casks/mailbell.rb; ctall
+  check "exit 0" [ $RC -eq 0 ]; check "claudeglance" has "Casks/claudeglance.rb matches"; check "mailbell" has "Casks/mailbell.rb matches"
+  # A bad cask that is not the last one still fails, and the good one is still reported.
+  render notarized 1.2.3 | sed 's|app "ClaudeGlance.app"|app "Other.app"|' > Casks/claudeglance.rb; ctall
+  check "exit 1" [ $RC -eq 1 ]; check "good one reported" has "Casks/mailbell.rb matches"
+}
+ct_file_named_after_token() {
+  mkdir Casks; render notarized 1.2.3 > Casks/claudeglance.rb; render_mailbell 0.1.0 > Casks/other.rb; ctall
+  check "exit 1" [ $RC -eq 1 ]; check "reason" has "Casks/other.rb is not named after its token"
+}
+ct_no_casks_fails() { mkdir Casks; ctall; check "exit 1" [ $RC -eq 1 ]; check "message" has "no casks"; }
+mb_fixture_is_the_notarized_kind() {
+  local f=$FIXTURES/mailbell.rb.tmpl id
+  id=$(sed -nE 's/^ *uninstall quit: "([^"]+)".*/\1/p' "$f")
+  check "quit id is the distribution's bundle id" [ "$id" = dev.workshop144.mailbell ]
+  check "zap plist matches" grep -Fq "~/Library/Preferences/$id.plist" "$f"
+  check "conflicts with the official cask" grep -qx '  conflicts_with cask: "samzong/tap/mailbell"' "$f"
+  check "arm64 only" grep -qx '  depends_on arch: :arm64' "$f"
+  check "no caveats" bash -c '! grep -q caveats "$0"' "$f"
+}
+mb_real_cask_matches() { # once a release has added one
+  [ -e "$ROOT/Casks/mailbell.rb" ] || return 0
+  run "$SCRIPTS/check-cask-template.sh" "$ROOT/Casks/mailbell.rb" "$FIXTURES"; check "matches" [ $RC -eq 0 ]
+}
+
 # ---------- check-formula-template.sh ----------
 SHA64B=0c83ddf1b4cfc9ea1a66bcf4626e244cc08dda190c83ddf1b4cfc9ea1a66bcf4
 render_formula() { # render_formula <version> [sha]: the formula as the release job would write it
@@ -546,6 +605,18 @@ t "cask-template: changed field fails"            ct_changed_field_fails
 t "cask-template: bad version/sha fill-ins fail"  ct_bad_fill_ins_fail
 t "cask-template: missing cask fails"             ct_missing_cask_fails
 t "cask-template: auto_updates matches signing"  ct_auto_updates_pairing
+t "cask-template: mailbell cask passes"            mb_ok
+t "cask-template: mailbell cask parses"            mb_parses
+t "cask-template: mailbell upstream URL fails"     mb_upstream_url_fails
+t "cask-template: quarantine strip fails"          mb_quarantine_strip_fails
+t "cask-template: mailbell changed lines fail"     mb_changed_or_extra_lines_fail
+t "cask-template: templates belong to one token"   ct_templates_belong_to_one_token
+t "cask-template: unknown token fails"             ct_unknown_token_fails
+t "cask-template: every cask in Casks checked"     ct_checks_every_cask
+t "cask-template: file named after its token"      ct_file_named_after_token
+t "cask-template: no casks fails"                  ct_no_casks_fails
+t "cask-template: mailbell fixture invariants"     mb_fixture_is_the_notarized_kind
+t "cask-template: the real mailbell cask matches"  mb_real_cask_matches
 t "formula-template: generated formula passes"    ft_ok
 t "formula-template: generated formula parses"    ft_parses
 t "formula-template: no formula yet passes"       ft_missing_formula_passes

@@ -1,0 +1,19 @@
+cask "mailbell" do
+  version "@VERSION@"
+  sha256 "@SHA256@"
+
+  url "https://github.com/workshop144/mailbell-dist/releases/download/v#{version}/Mailbell-#{version}-arm64.dmg"
+  name "Mailbell"
+  desc "Menu bar notifier for Gmail, signed and notarized Workshop 144 build"
+  homepage "https://github.com/workshop144/mailbell-dist"
+
+  conflicts_with cask: "samzong/tap/mailbell"
+  depends_on arch: :arm64
+  depends_on macos: :ventura
+
+  app "Mailbell.app"
+
+  uninstall quit: "dev.workshop144.mailbell"
+
+  zap trash: "~/Library/Preferences/dev.workshop144.mailbell.plist"
+end
