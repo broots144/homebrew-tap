@@ -1,6 +1,6 @@
 cask "mailbell" do
-  version "0.0.4"
-  sha256 "e128c7b34f44b1e3bdc0a911d21ecea5718776d2292fb83c9504ac4bd9e7800e"
+  version "0.1.0"
+  sha256 "b26124fa45b76704eee28222175cb3974044a6e05fba0eba4a6e07cce0d3eb68"
 
   url "https://github.com/workshop144/mailbell-dist/releases/download/v#{version}/Mailbell-#{version}-arm64.dmg"
   name "Mailbell"
