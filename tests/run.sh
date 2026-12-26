@@ -321,7 +321,7 @@ mb_quarantine_strip_fails() {
 }
 mb_changed_or_extra_lines_fail() {
   render_mailbell 0.1.0 | sed 's|app "Mailbell.app"|app "Other.app"|' > c.rb; ctpl; check "app changed" [ $RC -eq 1 ]
-  render_mailbell 0.1.0 | sed '/^  conflicts_with /d' > c.rb; ctpl; check "conflict dropped" [ $RC -eq 1 ]
+  render_mailbell 0.1.0 | sed 's|^  app |  conflicts_with cask: "samzong/tap/mailbell"\n  app |' > c.rb; ctpl; check "conflicts_with added" [ $RC -eq 1 ]
   { render_mailbell 0.1.0 | sed '$d'; printf '  auto_updates true\nend\n'; } > c.rb; ctpl; check "auto_updates added" [ $RC -eq 1 ]
   render_mailbell '0.1.0-rc.1' > c.rb; ctpl; check "prerelease version" [ $RC -eq 1 ]
 }
@@ -352,7 +352,7 @@ mb_fixture_is_the_notarized_kind() {
   id=$(sed -nE 's/^ *uninstall quit: "([^"]+)".*/\1/p' "$f")
   check "quit id is the distribution's bundle id" [ "$id" = dev.workshop144.mailbell ]
   check "zap plist matches" grep -Fq "~/Library/Preferences/$id.plist" "$f"
-  check "conflicts with the official cask" grep -qx '  conflicts_with cask: "samzong/tap/mailbell"' "$f"
+  check "no conflicts_with (D-008)" bash -c '! grep -q conflicts_with "$0"' "$f"
   check "arm64 only" grep -qx '  depends_on arch: :arm64' "$f"
   check "no caveats" bash -c '! grep -q caveats "$0"' "$f"
 }

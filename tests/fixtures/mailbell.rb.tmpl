@@ -7,7 +7,6 @@ cask "mailbell" do
   desc "Menu bar notifier for Gmail, signed and notarized Workshop 144 build"
   homepage "https://github.com/workshop144/mailbell-dist"
 
-  conflicts_with cask: "samzong/tap/mailbell"
   depends_on arch: :arm64
   depends_on macos: :ventura
 

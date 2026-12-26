@@ -53,3 +53,9 @@ The same template rule as D-005 applies:
 - The cask says `conflicts_with cask: "samzong/tap/mailbell"` because both install `Mailbell.app`, and has no `auto_updates` because the build has no updater of its own. Prereleases get no cask: the version rule has no suffix.
 
 No cask is committed with this decision. The first one arrives with the first release of workshop144/mailbell-dist; until then `check-urls.sh` has no mailbell URL to ask for.
+
+## D-008: the mailbell cask has no conflicts_with (2026-12-26)
+
+D-007 gave the cask `conflicts_with cask: "samzong/tap/mailbell"`. Homebrew compares that by short token, so once `mailbell` from this tap is installed, `brew upgrade` stops with "Cask 'mailbell' conflicts with 'mailbell'". The first upgrade, 0.0.4 to 0.1.0, failed that way.
+
+The line is removed from the template and the cask. Both casks still install `Mailbell.app` to the same place, so Homebrew refuses the second install anyway because the app already exists. The test for the fixture now requires that the line is absent.
