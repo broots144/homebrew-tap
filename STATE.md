@@ -1,6 +1,6 @@
 # Current Build State
 
-Last updated: 2026-12-26: removed `conflicts_with` from the mailbell cask and its template (D-008). It made the cask conflict with itself, so `brew upgrade` from 0.0.4 to 0.1.0 failed. The cask is at 0.1.0, built by workshop144/mailbell-dist from the main branch of samzong/mailbell at commit 159130c because upstream has not tagged 0.1.0. Not yet checked: the upgrade with the fixed cask.
+Last updated: 2026-12-26: removed `conflicts_with` from the mailbell cask and its template (D-008). It made the cask conflict with itself, so `brew upgrade` from 0.0.4 to 0.1.0 failed. The cask is at 0.1.0, built by workshop144/mailbell-dist from the main branch of samzong/mailbell at commit 159130c because upstream has not tagged 0.1.0. Checked after the merge: `brew upgrade --cask broots144/tap/mailbell` went from 0.0.4 to 0.1.0, the quarantine flag stayed, Gatekeeper accepted the app as Notarized Developer ID, and it ran.
 
 History note 2026-12-21: the operator had main's commit messages cleaned (same files, new commit IDs), so
 `audit-push.sh` failed once on that force-push and once on the direct docs commit after it. Both were expected.
