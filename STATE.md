@@ -1,6 +1,6 @@
 # Current Build State
 
-Last updated: 2026-12-26: mailbell cask bumped to 0.1.0. workshop144/mailbell-dist built it from the main branch of samzong/mailbell at commit 159130c, because upstream has not tagged 0.1.0; the version number is the distribution's own and its release notes say so. The published DMG was downloaded and checked: sha256 matches the cask, the notarization ticket is stapled, Gatekeeper accepts it as Notarized Developer ID. P7 step 4 was done on 2026-12-25 with 0.0.4: `brew install --cask broots144/tap/mailbell` installed it with the quarantine flag kept, Gatekeeper accepted it, and it ran.
+Last updated: 2026-12-26: removed `conflicts_with` from the mailbell cask and its template (D-008). It made the cask conflict with itself, so `brew upgrade` from 0.0.4 to 0.1.0 failed. The cask is at 0.1.0, built by workshop144/mailbell-dist from the main branch of samzong/mailbell at commit 159130c because upstream has not tagged 0.1.0. Not yet checked: the upgrade with the fixed cask.
 
 History note 2026-12-21: the operator had main's commit messages cleaned (same files, new commit IDs), so
 `audit-push.sh` failed once on that force-push and once on the direct docs commit after it. Both were expected.
